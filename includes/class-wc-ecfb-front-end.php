@@ -31,6 +31,9 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 		add_filter( 'woocommerce_order_formatted_billing_address', array( $this, 'order_formatted_billing_address' ), 1, 2 );
 		add_filter( 'woocommerce_order_formatted_shipping_address', array( $this, 'order_formatted_shipping_address' ), 1, 2 );
 		add_filter( 'woocommerce_my_account_my_address_formatted_address', array( $this, 'my_account_my_address_formatted_address' ), 1, 3 );
+
+		// Orders.
+		add_filter( 'woocommerce_get_order_address', array( $this, 'order_address' ), 10, 3 );
 	}
 
 	/**
@@ -76,8 +79,8 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 
 			// Get plugin settings.
 			$settings = get_option( 'wcbcf_settings' );
+			$autofill = isset( $settings['addresscomplete'] ) ? 'yes' : 'no';
 
-			// Fix checkout fields.
 			wp_enqueue_script( 'woocommerce-extra-checkout-fields-for-brazil-front', plugins_url( 'assets/js/frontend/frontend' . $suffix . '.js', plugin_dir_path( __FILE__ ) ), array( 'jquery', 'jquery-maskedinput', 'mailcheck' ), Extra_Checkout_Fields_For_Brazil::VERSION, true );
 			wp_localize_script(
 				'woocommerce-extra-checkout-fields-for-brazil-front',
@@ -87,7 +90,7 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 					'required'        => esc_js( __( 'required', 'woocommerce-extra-checkout-fields-for-brazil' ) ),
 					'mailcheck'       => isset( $settings['mailcheck'] ) ? 'yes' : 'no',
 					'maskedinput'     => isset( $settings['maskedinput'] ) ? 'yes' : 'no',
-					'addresscomplete' => isset( $settings['addresscomplete'] ) ? 'yes' : 'no',
+					'addresscomplete' => class_exists( 'WC_Autofill_Brazilian_Addresses' ) ? false : $autofill,
 					'person_type'     => absint( $settings['person_type'] ),
 					'only_brazil'     => isset( $settings['only_brazil'] ) ? 'yes' : 'no'
 				)
@@ -604,6 +607,24 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 	public function my_account_my_address_formatted_address( $address, $customer_id, $name ) {
 		$address['number']       = get_user_meta( $customer_id, $name . '_number', true );
 		$address['neighborhood'] = get_user_meta( $customer_id, $name . '_neighborhood', true );
+
+		return $address;
+	}
+
+	/**
+	 * Order address.
+	 *
+	 * @param  array $address
+	 * @param  string $type
+	 * @param  WC_Order $order
+	 * @return array
+	 */
+	public function order_address( $address, $type, $order ) {
+		$number       = $type . '_number';
+		$neighborhood = $type . 'neighborhood';
+
+		$address['number']       = $this->$number;
+		$address['neighborhood'] = $this->$neighborhood;
 
 		return $address;
 	}
