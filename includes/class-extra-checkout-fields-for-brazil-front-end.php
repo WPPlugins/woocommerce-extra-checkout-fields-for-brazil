@@ -361,6 +361,7 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 			'label' => __( 'Neighborhood', 'woocommerce-extra-checkout-fields-for-brazil' ),
 			'class' => array( 'form-row-first', 'address-field' ),
 			'clear' => true,
+			'priority' => 65,
 		);
 
 		if ( isset( $fields['shipping_city'] ) ) {
@@ -475,6 +476,11 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 	 * @return array               New replacements.
 	 */
 	public function formatted_address_replacements( $replacements, $args ) {
+		$args = wp_parse_args( $args, array(
+			'number'       => '',
+			'neighborhood' => '',
+		) );
+
 		$replacements['{number}']       = $args['number'];
 		$replacements['{neighborhood}'] = $args['neighborhood'];
 
