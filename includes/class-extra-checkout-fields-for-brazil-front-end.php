@@ -31,6 +31,9 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 		// Valid checkout fields.
 		add_action( 'woocommerce_checkout_process', array( $this, 'valid_checkout_fields' ), 10 );
 
+		// Prevents billing company field to be required for CPF, aka billing_person_type 1.
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'maybe_ignore_company_required' ), 10, 2 );
+
 		// Custom address format.
 		add_filter( 'woocommerce_localisation_address_formats', array( $this, 'localisation_address_formats' ) );
 		add_filter( 'woocommerce_formatted_address_replacements', array( $this, 'formatted_address_replacements' ), 1, 2 );
@@ -40,6 +43,20 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 
 		// Orders.
 		add_filter( 'woocommerce_get_order_address', array( $this, 'order_address' ), 10, 3 );
+	}
+
+	/**
+	 * Maybe ignore missing company field error when only CPF is required.
+	 *
+	 * @param  array  $data   Checkout posted data.
+	 * @param  object $errors Checkout errors.
+	 *
+	 * @return void
+	 */
+	public function maybe_ignore_company_required( $data, $errors ) {
+		if ( isset( $data['billing_persontype'] ) && '1' === $data['billing_persontype'] ) {
+			$errors->remove( 'billing_company_required' );
+		}
 	}
 
 	/**
@@ -249,6 +266,7 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 			'label'    => __( 'Neighborhood', 'woocommerce-extra-checkout-fields-for-brazil' ),
 			'class'    => array( 'form-row-first', 'address-field' ),
 			'clear'    => true,
+			'required' => isset( $settings['neighborhood_required'] ) && '1' === $settings['neighborhood_required'],
 			'priority' => 65,
 		);
 
@@ -272,8 +290,11 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 
 			$new_fields['billing_cellphone'] = array(
 				'label'    => __( 'Cell Phone', 'woocommerce-extra-checkout-fields-for-brazil' ),
+				'type'     => 'tel',
 				'class'    => array( 'form-row-last' ),
 				'clear'    => true,
+				'validate' => array( 'phone' ),
+				'required' => false,
 				'priority' => 105,
 			);
 
@@ -310,6 +331,9 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 	 */
 	public function checkout_shipping_fields( $fields ) {
 		$new_fields = array();
+
+		// Get plugin settings.
+		$settings = get_option( 'wcbcf_settings' );
 
 		if ( isset( $fields['shipping_first_name'] ) ) {
 			$new_fields['shipping_first_name']          = $fields['shipping_first_name'];
@@ -361,6 +385,7 @@ class Extra_Checkout_Fields_For_Brazil_Front_End {
 			'label'    => __( 'Neighborhood', 'woocommerce-extra-checkout-fields-for-brazil' ),
 			'class'    => array( 'form-row-first', 'address-field' ),
 			'clear'    => true,
+			'required' => isset( $settings['neighborhood_required'] ) && '1' === $settings['neighborhood_required'],
 			'priority' => 65,
 		);
 
